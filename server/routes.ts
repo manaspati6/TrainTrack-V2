@@ -269,31 +269,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/training-feedback', isAuthenticated, async (req: any, res) => {
-    try {
-      const validatedData = insertTrainingFeedbackSchema.parse({
-        ...req.body,
-        employeeId: req.user.claims.sub
-      });
-      
-      const newFeedback = await storage.createTrainingFeedback(validatedData);
-      
-      // Create audit log
-      await storage.createAuditLog({
-        entityType: 'training_feedback',
-        entityId: newFeedback.id,
-        action: 'create',
-        performedBy: req.user.id,
-        ipAddress: req.ip,
-        userAgent: req.get('User-Agent'),
-      });
-      
-      res.status(201).json(newFeedback);
-    } catch (error) {
-      console.error("Error creating feedback:", error);
-      res.status(400).json({ message: "Failed to create feedback" });
-    }
-  });
 
   // Effectiveness evaluations routes
   app.get('/api/effectiveness-evaluations', isAuthenticated, async (req: any, res) => {
@@ -341,41 +316,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // File upload routes
-  app.post('/api/evidence-attachments', isAuthenticated, upload.single('file'), async (req: any, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
-      }
-
-      const attachment = await storage.createEvidenceAttachment({
-        enrollmentId: parseInt(req.body.enrollmentId),
-        sessionId: req.body.sessionId ? parseInt(req.body.sessionId) : null,
-        fileName: req.file.filename,
-        originalFileName: req.file.originalname,
-        fileSize: req.file.size,
-        fileType: req.file.mimetype,
-        filePath: req.file.path,
-        description: req.body.description || null,
-        uploadedBy: req.user.claims.sub,
-      });
-
-      // Create audit log
-      await storage.createAuditLog({
-        entityType: 'evidence_attachment',
-        entityId: attachment.id,
-        action: 'create',
-        performedBy: req.user.id,
-        ipAddress: req.ip,
-        userAgent: req.get('User-Agent'),
-      });
-
-      res.status(201).json(attachment);
-    } catch (error) {
-      console.error("Error uploading evidence:", error);
-      res.status(400).json({ message: "Failed to upload evidence" });
-    }
-  });
 
   app.get('/api/evidence-attachments/:id/download', isAuthenticated, async (req, res) => {
     try {
